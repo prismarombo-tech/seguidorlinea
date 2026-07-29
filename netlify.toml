@@ -1,0 +1,13 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api/records"
+  to = "/.netlify/functions/records"
+  status = 200
+
+[[redirects]]
+  from = "/api/submit-record"
+  to = "/.netlify/functions/submit-record"
+  status = 200

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07111e">
+  <title>EQUIPO PRISMA | Laboratorio PID realista V6</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="welcomeScreen" class="welcome-screen" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <section class="welcome-card">
+      <div class="welcome-logo" aria-hidden="true">P</div>
+      <p class="welcome-kicker">BIENVENIDAS AL</p>
+      <h1 id="welcomeTitle">EQUIPO PRISMA</h1>
+      <p class="welcome-subtitle">Laboratorio de calibración de robots seguidores de línea</p>
+      <p class="welcome-text">Observa los sensores, modifica una variable por intento y descubre cómo lograr un recorrido estable y rápido.</p>
+      <button id="enterSimulatorBtn" class="btn success welcome-button">Entrar al simulador</button>
+    </section>
+  </div>
+
+  <div class="app-shell">
+    <aside class="control-panel">
+      <header class="hero card">
+        <div class="hero-mark">P</div>
+        <div>
+          <h1>PRISMA Seguidor de línea</h1>
+          <p>Laboratorio gráfico con 13 pistas, cinta angosta, máximo dos sensores activos e inercia realista para aprender a calibrar velocidad y PID.</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>Participante y pista</h2>
+          <span id="connectionBadge" class="badge neutral">Récord local</span>
+        </div>
+        <div class="form-grid two">
+          <label>Nombre
+            <input id="playerName" maxlength="40" placeholder="Nombre de la estudiante">
+            <small class="field-help">Identifica a la estudiante en la tabla de récords.</small>
+          </label>
+          <label>Curso
+            <input id="playerCourse" maxlength="20" placeholder="Ej. 702">
+            <small class="field-help">Permite comparar resultados entre cursos o grupos.</small>
+          </label>
+          <label>Pista
+            <select id="trackSelect"></select>
+            <small class="field-help">Selecciona el recorrido y su nivel de dificultad.</small>
+          </label>
+          <label>Tipo de línea
+            <select id="lineMode">
+              <option value="hybrid" selected>Mixta: negra y blanca</option>
+              <option value="black">Negra sobre fondo blanco</option>
+              <option value="white">Blanca sobre fondo negro</option>
+            </select>
+            <small class="field-help">Define cómo deben interpretar los sensores el color de la pista.</small>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Control principal</h2>
+        <div class="button-grid three">
+          <button id="startBtn" class="btn success">Iniciar seguidor</button>
+          <button id="stopBtn" class="btn danger">Detener todo</button>
+          <button id="resetBtn" class="btn primary">Reiniciar pista</button>
+          <button id="reviewBtn" class="btn info">Revisión</button>
+          <button id="calibrateBtn" class="btn warning">Calibrar</button>
+          <button id="eraseCalibrationBtn" class="btn danger-soft">Borrar calibración</button>
+          <button id="virtualButtonBtn" class="btn violet">Botón GPIO 17</button>
+          <button id="obstacleEditorBtn" class="btn warning-soft">Editar obstáculos</button>
+          <button id="clearObstaclesBtn" class="btn muted">Limpiar obstáculos</button>
+        </div>
+        <p class="help">La barra espaciadora también simula el pulsador físico del GPIO 17.</p>
+      </section>
+
+      <section class="card">
+        <h2>Pruebas de motores</h2>
+        <div class="button-grid four">
+          <button data-test="forward" class="btn success-soft">Adelante</button>
+          <button data-test="back" class="btn violet-soft">Atrás</button>
+          <button data-test="left" class="btn info-soft">Izquierda</button>
+          <button data-test="right" class="btn warning-soft">Derecha</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>Estado en vivo</h2>
+          <span id="calibrationBadge" class="badge neutral">Pendiente</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><small>Modo</small><strong id="modeText">Detenido</strong></div>
+          <div class="metric"><small>Tiempo</small><strong id="timeText">0,00 s</strong></div>
+          <div class="metric"><small>Posición</small><strong id="positionText">3500</strong></div>
+          <div class="metric"><small>Error</small><strong id="errorText">0</strong></div>
+          <div class="metric"><small>Corrección</small><strong id="correctionText">0,0</strong></div>
+          <div class="metric"><small>Motor izquierdo</small><strong id="leftMotorText">0 %</strong></div>
+          <div class="metric"><small>Motor derecho</small><strong id="rightMotorText">0 %</strong></div>
+          <div class="metric"><small>Batería simulada</small><strong id="batteryText">100 %</strong></div>
+          <div class="metric"><small>Error medio</small><strong id="averageErrorText">0</strong></div>
+          <div class="metric"><small>Línea</small><strong id="lineDetectedText">No</strong></div>
+          <div class="metric"><small>Obstáculo</small><strong id="obstacleText">Libre</strong></div>
+          <div class="metric"><small>Fase evasión</small><strong id="avoidanceText">Inactiva</strong></div>
+          <div class="metric"><small>Penalizaciones</small><strong id="penaltyText">0</strong></div>
+          <div class="metric"><small>Progreso</small><strong id="progressText">0 %</strong></div>
+          <div class="metric"><small>Pérdidas de línea</small><strong id="lineLossText">0</strong></div>
+          <div class="metric"><small>Oscilaciones</small><strong id="oscillationText">0</strong></div>
+        </div>
+        <div id="statusMessage" class="status-message">Sistema listo.</div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>Diagnóstico de calibración</h2>
+          <span id="stabilityBadge" class="badge neutral">Sin intento</span>
+        </div>
+        <div id="diagnosticMessage" class="status-message">Inicia una prueba. El simulador analizará estabilidad, oscilación, pérdidas de línea y saturación de la corrección.</div>
+        <p class="help">El diagnóstico da pistas, pero no entrega automáticamente los valores correctos. La meta es observar, cambiar una variable y volver a probar.</p>
+      </section>
+
+      <section class="card">
+        <h2>Sensores QTR-8RC virtuales</h2>
+        <div id="sensorGrid" class="sensor-grid"></div>
+        <p class="help">0 representa fondo y 1000 representa la línea. La cinta es angosta: como máximo uno o dos sensores pueden detectar la línea simultáneamente.</p>
+      </section>
+
+      <details class="card settings-card" open>
+        <summary>Ajustes del seguidor</summary>
+        <p class="help settings-intro">Cambia una variable por intento. Las explicaciones indican su función y el efecto más común de un valor demasiado alto.</p>
+        <div class="form-grid four compact">
+          <label>Kp<input id="kp" type="number" step="0.001" value="0.018"><small class="field-help">Reacciona al error actual. Más Kp corrige rápido, pero demasiado causa zigzagueo.</small></label>
+          <label>Ki<input id="ki" type="number" step="0.00001" value="0"><small class="field-help">Acumula errores pequeños y corrige una desviación constante. Alto puede volver inestable el robot.</small></label>
+          <label>Kd<input id="kd" type="number" step="0.001" value="0.055"><small class="field-help">Frena cambios bruscos y reduce oscilaciones. Demasiado amplifica el ruido de los sensores.</small></label>
+          <label>Velocidad inicial %<input id="startSpeed" type="number" value="32"><small class="field-help">Potencia con la que arranca. Baja evita una salida brusca; muy baja puede no mover los motores.</small></label>
+          <label>Velocidad base %<input id="baseSpeed" type="number" value="52"><small class="field-help">Velocidad normal del recorrido. Al subirla, el PID debe reaccionar más rápido.</small></label>
+          <label>Velocidad máxima %<input id="maxSpeed" type="number" value="82"><small class="field-help">Límite superior de cada motor. Evita órdenes excesivas durante una corrección.</small></label>
+          <label>Corrección máxima %<input id="maxCorrection" type="number" value="60"><small class="field-help">Máxima diferencia permitida entre motores. Baja no toma curvas; alta puede provocar giros violentos.</small></label>
+          <label>Velocidad de búsqueda %<input id="searchSpeed" type="number" value="38"><small class="field-help">Potencia usada para girar cuando pierde la línea. Debe permitir buscar sin alejarse demasiado.</small></label>
+          <label>Velocidad de prueba %<input id="testSpeed" type="number" value="50"><small class="field-help">Potencia de las pruebas manuales de motores; no modifica directamente el PID.</small></label>
+          <label>Aceleración ms<input id="rampTimeMs" type="number" value="1400"><small class="field-help">Tiempo para pasar de velocidad inicial a base. Mayor tiempo produce un arranque más suave.</small></label>
+          <label>Umbral de línea<input id="lineThreshold" type="number" value="250"><small class="field-help">Lectura mínima para afirmar que hay línea. Alto puede perderla; bajo puede confundir ruido con línea.</small></label>
+          <label>Intervalo revisión ms<input id="serialIntervalMs" type="number" value="250"><small class="field-help">Cada cuánto se actualiza el registro de sensores. Menor valor muestra datos con mayor frecuencia.</small></label>
+          <label>Tiempo de calibración ms<input id="calibrationTimeMs" type="number" value="3000"><small class="field-help">Duración usada para aprender el fondo y la línea. Debe permitir mostrar ambos colores a todos los sensores.</small></label>
+          <label>Invertir corrección
+            <select id="invertCorrection"><option value="0">No</option><option value="1">Sí</option></select>
+            <small class="field-help">Cambia el sentido del giro PID cuando el robot corrige hacia el lado contrario.</small>
+          </label>
+          <label>Invertir sensores
+            <select id="invertSensorDirection"><option value="0">No</option><option value="1">Sí</option></select>
+            <small class="field-help">Invierte el orden izquierda-derecha del arreglo QTR si fue instalado al revés.</small>
+          </label>
+          <label>Botón físico
+            <select id="physicalButtonEnabled"><option value="1">Activado</option><option value="0">Desactivado</option></select>
+            <small class="field-help">Permite iniciar o detener con el botón virtual GPIO 17 o la barra espaciadora.</small>
+          </label>
+          <label>Antirrebote ms<input id="buttonDebounceMs" type="number" value="70"><small class="field-help">Ignora pulsaciones repetidas muy rápidas producidas por el rebote de un botón real.</small></label>
+        </div>
+      </details>
+
+
+      <details class="card settings-card">
+        <summary>Realismo del robot · configuración docente</summary>
+        <p class="help settings-intro">Mantén estos valores iguales durante una actividad. Representan imperfecciones físicas del robot y permiten comparar intentos de forma justa.</p>
+        <div class="form-grid four compact">
+          <label>Nivel de realismo
+            <select id="realismPreset">
+              <option value="practice">Práctica guiada</option>
+              <option value="realistic" selected>Robot escolar realista</option>
+              <option value="challenge">Competencia exigente</option>
+            </select>
+            <small class="field-help">Aplica un conjunto completo de dificultad: práctica, robot escolar o competencia.</small>
+          </label>
+          <label>Diferencia motores %<input id="motorMismatch" type="number" value="10" min="0" max="25"><small class="field-help">Simula que un motor empuja más que el otro. Más diferencia genera deriva lateral.</small></label>
+          <label>Ruido de sensores<input id="sensorNoise" type="number" value="32" min="0" max="100"><small class="field-help">Añade variaciones a las lecturas QTR. Mucho ruido dificulta especialmente el uso de Kd.</small></label>
+          <label>Respuesta motor ms<input id="motorResponseMs" type="number" value="175" min="20" max="500"><small class="field-help">Tiempo que tarda el motor en obedecer una orden. Mayor valor produce más inercia y sobrepaso.</small></label>
+          <label>Batería inicial %<input id="batteryPercent" type="number" value="86" min="45" max="100"><small class="field-help">Reduce la potencia disponible. Una batería baja hace más lentas las correcciones.</small></label>
+          <label>Adherencia %<input id="gripPercent" type="number" value="84" min="50" max="100"><small class="field-help">Representa el agarre de las ruedas. Menor adherencia aumenta deslizamiento en curvas rápidas.</small></label>
+          <label>Retardo sensores ms<input id="sensorLagMs" type="number" value="28" min="0" max="100"><small class="field-help">Demora entre pasar sobre la línea y recibir la lectura. Más retardo exige anticipación del control.</small></label>
+          <label>Variación del ciclo ms<input id="controlJitterMs" type="number" step="0.5" value="4" min="0" max="10"><small class="field-help">Hace irregular el tiempo entre cálculos PID, como ocurre cuando el microcontrolador atiende otras tareas.</small></label>
+          <label>Zona muerta motor %<input id="motorDeadZone" type="number" value="14" min="0" max="30"><small class="field-help">Orden mínima necesaria para mover una rueda. Valores inferiores no vencen la fricción.</small></label>
+        </div>
+        <div class="button-grid two" style="margin-top:12px">
+          <button id="applyRealismBtn" class="btn info">Aplicar nivel</button>
+          <button id="randomizeRobotBtn" class="btn warning-soft">Generar otro robot</button>
+        </div>
+      </details>
+
+      <details class="card settings-card">
+        <summary>Obstáculos y evasión</summary>
+        <p class="help settings-intro">Estos valores reproducen la secuencia de evasión del código ESP32. Los tiempos dependen de la velocidad, batería y superficie.</p>
+        <div class="form-grid four compact">
+          <label>Al detectar
+            <select id="obstacleAction">
+              <option value="0">Ignorar</option>
+              <option value="1">Detener</option>
+              <option value="2" selected>Evadir y continuar</option>
+            </select>
+            <small class="field-help">Elige si el sensor se ignora, detiene el robot o activa la maniobra completa.</small>
+          </label>
+          <label>Dirección
+            <select id="avoidanceDirection">
+              <option value="0">Siempre izquierda</option>
+              <option value="1">Siempre derecha</option>
+              <option value="2" selected>Alternar</option>
+            </select>
+            <small class="field-help">Define el lado por el que intentará rodear cada obstáculo.</small>
+          </label>
+          <label>Confirmar obstáculo ms<input id="obstacleConfirmMs" type="number" value="80"><small class="field-help">Tiempo continuo que debe detectar el objeto para evitar activaciones falsas.</small></label>
+          <label>Velocidad retroceso %<input id="avoidReverseSpeed" type="number" value="35"><small class="field-help">Potencia usada para alejarse antes del primer giro.</small></label>
+          <label>Velocidad giro %<input id="avoidTurnSpeed" type="number" value="44"><small class="field-help">Potencia de los giros de evasión. Alta gira más rápido, pero puede excederse.</small></label>
+          <label>Velocidad rodeo %<input id="avoidForwardSpeed" type="number" value="40"><small class="field-help">Velocidad para separarse y pasar junto al obstáculo.</small></label>
+          <label>Velocidad buscar línea %<input id="avoidFindLineSpeed" type="number" value="30"><small class="field-help">Velocidad al regresar hacia la pista. Debe permitir detectar la cinta sin cruzarla demasiado rápido.</small></label>
+          <label>Tiempo de freno ms<input id="avoidBrakeMs" type="number" value="120"><small class="field-help">Pausa inicial antes de retroceder para estabilizar el robot.</small></label>
+          <label>Tiempo retroceso ms<input id="avoidReverseMs" type="number" value="280"><small class="field-help">Determina cuánto se aleja del obstáculo antes de girar.</small></label>
+          <label>Tiempo de cada giro ms<input id="avoidTurnMs" type="number" value="470"><small class="field-help">Duración de los giros de la maniobra. Debe corresponder al ángulo real conseguido por los motores.</small></label>
+          <label>Tiempo separación ms<input id="avoidMoveOutMs" type="number" value="520"><small class="field-help">Cuánto avanza lateralmente para crear espacio respecto a la pista y al objeto.</small></label>
+          <label>Tiempo para rebasar ms<input id="avoidPassMs" type="number" value="850"><small class="field-help">Cuánto avanza paralelo al obstáculo antes de regresar a la línea.</small></label>
+          <label>Búsqueda máxima ms<input id="avoidFindLineTimeoutMs" type="number" value="2800"><small class="field-help">Tiempo límite para recuperar la pista; al superarlo, el robot se detiene.</small></label>
+          <label>Confirmar línea ms<input id="avoidLineConfirmMs" type="number" value="45"><small class="field-help">Exige detectar la línea durante este tiempo para confirmar que no fue una lectura aislada.</small></label>
+        </div>
+      </details>
+
+      <section class="card">
+        <div class="button-grid two">
+          <button id="saveSettingsBtn" class="btn primary">Guardar configuración</button>
+          <button id="restoreSettingsBtn" class="btn muted">Valores iniciales</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>Registro de sensores</h2>
+          <button id="clearLogBtn" class="mini-btn">Limpiar</button>
+        </div>
+        <pre id="serialLog" class="serial-log">[PRISMA] Sistema listo.</pre>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <h2>Top 5 de la pista</h2>
+          <button id="reloadRecordsBtn" class="mini-btn">Actualizar</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Nombre</th><th>Curso</th><th>Tiempo</th><th>Pen.</th></tr></thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+
+    <main class="simulator-area">
+      <div class="sim-toolbar">
+        <div>
+          <strong id="trackTitle">Pista 1</strong>
+          <span id="trackDescription">Línea mixta</span>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot black"></i>Línea negra</span>
+          <span><i class="legend-dot white"></i>Línea blanca</span>
+          <span><i class="legend-dot orange"></i>Obstáculo</span>
+          <span><i class="legend-dot green"></i>Meta</span>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="simCanvas" width="1100" height="700" aria-label="Simulador gráfico del robot"></canvas>
+        <div id="editorOverlay" class="editor-overlay hidden">
+          Modo obstáculos: clic para agregar, arrastra para mover y clic derecho para eliminar.
+        </div>
+      </div>
+      <div class="bottom-help">
+        La zona izquierda usa línea negra sobre blanco y la derecha línea blanca sobre negro. La cinta mide aproximadamente lo necesario para uno o dos sensores. El robot incluye retardo de giro, sobrepaso, deslizamiento, motores desiguales, batería y pequeñas imperfecciones; por eso una mala calibración puede hacerlo zigzaguear o perderse.
+      </div>
+    </main>
+  </div>
+
+  <div id="resultModal" class="result-modal hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="resultTitle">
+    <section class="result-card">
+      <div class="result-trophy" aria-hidden="true">🏁</div>
+      <p class="result-kicker">RESULTADO DEL RECORRIDO</p>
+      <h2 id="resultTitle" class="result-title">Meta alcanzada</h2>
+      <div id="resultTime" class="result-time">0,00 s</div>
+      <div id="resultRecord" class="result-record">Comprobando clasificación…</div>
+      <div id="resultPosition" class="result-position">Calculando posición…</div>
+
+      <div class="result-metrics">
+        <div><small>Estabilidad</small><strong id="resultScore">0/100</strong></div>
+        <div><small>Pérdidas de línea</small><strong id="resultLosses">0</strong></div>
+        <div><small>Oscilaciones</small><strong id="resultOscillations">0</strong></div>
+        <div><small>Penalizaciones</small><strong id="resultPenalties">0</strong></div>
+      </div>
+
+      <div class="result-summary">
+        <strong>Evaluación general</strong>
+        <p id="resultGeneral"></p>
+      </div>
+      <div id="resultAdvice" class="result-advice"></div>
+
+      <div class="result-actions">
+        <button id="retryResultBtn" class="btn success">Probar otra calibración</button>
+        <button id="closeResultBtn" class="btn muted">Cerrar resultado</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
